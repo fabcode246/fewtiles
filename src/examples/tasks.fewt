@@ -1,0 +1,8 @@
+grid 8x6 theme:nord
+panel 8x6
+  label 8x1 size:heading "Today"
+  list 8x4 type:checkbox
+    item 8x1 "Buy milk" checked:true
+    item 8x1 "Ship build"
+    item 8x1 "Call Sam"
+  button 8x1 variant:primary "Add task"

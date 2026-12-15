@@ -1,0 +1,12 @@
+# 12x8 grid, cell 64 at 1x
+grid 12x8 theme:nord
+panel 6x3
+  label 6x1 "This week"
+  progress 6x1
+  button 3x1 "Details"
+panel 6x3
+  slider 6x1
+  button 6x1 "Apply"
+panel 12x2
+  label 4x1 "Note"
+  input 8x1

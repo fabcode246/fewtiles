@@ -1,0 +1,6 @@
+grid 12x8 theme:nord
+panel 12x8
+  image 6x4 src:"duck.jpg" fit:contain
+  image 4x4 src:"duck.jpg" fit:cover
+  image 2x2 src:"duck.jpg"
+  image 3x2 src:"missing.jpg" alt:"not found"

@@ -1,0 +1,8 @@
+grid 12x6 theme:nord
+panel 12x6
+  progress 3x1 value:0.62
+  progress 6x2 value:0.3
+  progress 2x4 value:0.9
+  progress 1x1 value:0.5
+  progress 4x1 value:1
+  progress 4x2 value:0

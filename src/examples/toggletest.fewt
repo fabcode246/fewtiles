@@ -1,0 +1,6 @@
+grid 12x4 theme:nord
+panel 12x4
+  toggle 2x1 value:true
+  toggle 2x1
+  toggle 4x2 value:true
+  toggle 1x1

@@ -1,0 +1,19 @@
+grid 12x6 theme:nord
+panel 6x6
+  list 6x3
+    item "Plain one"
+    item "Plain two"
+    item "Plain three"
+  list 6x3 type:numbered
+    item "First"
+    item "Second"
+    item "Third"
+panel 6x6
+  list 6x4 type:checkbox
+    item "Task open"
+    item "Task done" checked:true
+    item "Task open too"
+    item "With meta" meta:"today"
+  list 6x2
+    item "Short"
+    item "List"

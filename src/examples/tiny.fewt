@@ -1,0 +1,4 @@
+grid 2x2
+panel 2x2
+  label 2x1 "hi"
+  button 2x1 "ok"

@@ -1,0 +1,15 @@
+grid 10x6 theme:nord
+panel 6x6
+  label 6x1 size:heading "Account"
+  input 6x1 placeholder:"Email"
+  select 6x1 value:"Nord"
+  toggle 6x1 "Auto update" value:true
+  divider 6x1
+  button 3x1 variant:primary "Save"
+  button 3x1 variant:ghost "Cancel"
+panel 4x4
+  stat 4x2 "RAM" value:"6.2 GB" delta:"+4%"
+  infobar 4x1 "Disk" value:180 max:512 unit:"GB"
+  progress 4x1 value:0.65
+panel 4x2
+  circle 4x2 "Load" value:72

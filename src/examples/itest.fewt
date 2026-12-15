@@ -1,0 +1,6 @@
+grid 12x6 theme:nord
+panel 12x6
+  infobar 4x1 value:72 max:100
+  infobar 6x2 value:180 max:512
+  infobar 2x3 value:12 max:64
+  infobar 4x1 value:100 max:100

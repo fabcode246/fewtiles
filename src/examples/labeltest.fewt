@@ -1,0 +1,15 @@
+grid 12x8 theme:nord
+panel 12x8
+  label 3x1 size:caption "caption"
+  label 3x1 "body text"
+  label 3x1 size:heading "heading"
+  label 3x1 size:display "Disp"
+  label 6x2 size:heading "A long heading that should wrap once the box is tall"
+  label 4x1 "far too long for its tile and must ellipsise" wrap:false
+  label 2x1 "ab"
+  label 6x3 size:display "34"
+  label 6x3 size:caption "A caption inside a big box, to see where it sits"
+  label 3x1 size:display "toobig"
+  label 3x1 size:caption "corner" align:corner
+  label 3x1 size:caption "muted" tone:muted
+  label 12x1 "full width label"

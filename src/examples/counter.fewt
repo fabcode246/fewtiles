@@ -1,0 +1,7 @@
+# an up-down counter: a label and two buttons
+grid 8x4 theme:nord
+panel 4x3
+  label 4x1 size:heading "Count"
+  label 4x1 size:display "12"
+  button 2x1 variant:ghost "-"
+  button 2x1 variant:primary "+"

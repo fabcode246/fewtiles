@@ -1,0 +1,5 @@
+grid 12x4 theme:nord
+panel 12x4
+  input 3x1 placeholder:"Email"
+  input 6x2 value:"typed text"
+  input 3x2 type:password value:"secret"

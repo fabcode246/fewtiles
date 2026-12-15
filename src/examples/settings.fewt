@@ -1,0 +1,9 @@
+grid 8x6 theme:nord
+panel 8x6
+  label 8x1 size:heading "Settings"
+  input 8x1 placeholder:"Email"
+  select 8x1 value:"Nord"
+  toggle 8x1 "Auto update" value:true
+  toggle 8x1 "Telemetry"
+  button 4x1 variant:primary "Save"
+  button 4x1 variant:ghost "Cancel"

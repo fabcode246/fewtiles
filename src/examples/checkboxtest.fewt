@@ -1,0 +1,6 @@
+grid 12x4 theme:nord
+panel 12x4
+  checkbox 2x1 checked:true
+  checkbox 2x1
+  checkbox 3x2 checked:true
+  checkbox 1x1

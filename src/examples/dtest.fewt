@@ -1,0 +1,8 @@
+grid 12x6 theme:nord
+panel 12x6
+  divider 12x1
+  image 4x3 alt:"cover art"
+  image 2x2 alt:"thumb"
+  image 4x1 alt:"wide"
+  divider 12x1
+  divider 12x1 orient:v

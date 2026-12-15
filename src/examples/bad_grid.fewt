@@ -1,0 +1,3 @@
+grid 10x7
+panel 4x2
+  label 4x1 "odd rows"

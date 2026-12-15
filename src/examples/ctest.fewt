@@ -1,0 +1,13 @@
+grid 12x8 theme:nord
+panel 12x8
+  button 3x1 variant:primary "Save"
+  button 6x2 variant:secondary "Cancel"
+  input 4x1 placeholder:"Email"
+  input 4x2 value:"typed"
+  select 4x1 value:"Nord"
+  slider 6x1 value:40
+  slider 3x2 value:70
+  toggle 3x1 "Auto" value:true
+  checkbox 3x1 "Agree" checked:true
+  radio 3x1 "Choice"
+  textarea 6x2 placeholder:"Notes"

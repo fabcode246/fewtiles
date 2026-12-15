@@ -1,0 +1,8 @@
+grid 12x4 theme:nord
+panel 12x4
+  button 2x1 variant:primary "Save" action:"save pressed"
+  button 3x1 variant:secondary "Cancel" action:"cancel pressed"
+  button 3x1 variant:ghost "Details" action:"details pressed"
+  button 3x1 variant:danger "Delete" action:"delete pressed"
+  button 3x1 variant:secondary "Disabled" disabled:true
+  button 6x2 variant:primary "Wide" action:"wide pressed"

@@ -1,0 +1,11 @@
+grid 12x8 theme:nord
+panel 12x8
+  label 4x1 size:heading "progress"
+  progress 3x1 value:0.62
+  progress 5x2 value:0.3
+  infobar 4x1 value:72 max:100
+  infobar 4x2 value:180 max:512
+  divider 12x1
+  image 4x3 alt:"cover art"
+  image 2x2 alt:"thumb"
+  progress 2x3 value:0.9

@@ -1,0 +1,26 @@
+grid 12x8 theme:nord
+panel 6x4
+  label 6x1 size:heading "Controls"
+  input 6x1 placeholder:"Email"
+  slider 6x1 value:40
+  checkbox 6x1 "Remember me" checked:true
+panel 6x4
+  stat 3x1 "RAM" value:"6.2 GB" delta:"-4%"
+  infobar 3x1 "Disk" value:180 max:512 unit:"GB"
+  circle 2x2 "Load" value:72
+  progress 2x1 value:0.65
+  badge 2x1 "Ready" variant:success
+  button 2x1 variant:primary "Save"
+  button 2x1 variant:ghost "Cancel"
+  divider 6x1
+panel 12x4
+  list 6x4 type:checkbox
+    item 6x1 "Buy milk" checked:true
+    item 6x1 "Ship build"
+    item 6x1 "Call Sam"
+  toggle 3x1 "Auto"
+  select 3x1 "Nord"
+  radio 3x1 "Default"
+  textarea 3x2 placeholder:"Notes"
+  image 3x2 alt:"preview"
+  label 3x1 size:caption "caption text"

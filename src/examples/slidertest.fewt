@@ -1,0 +1,6 @@
+grid 12x4 theme:nord
+panel 12x4
+  slider 6x1 value:40
+  slider 3x2 value:70
+  slider 3x1 value:0
+  slider 6x1 value:100 min:0 max:100

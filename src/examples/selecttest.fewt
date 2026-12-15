@@ -1,0 +1,10 @@
+grid 12x4 theme:nord
+panel 12x4
+  select 4x2 value:"Nord"
+    item "Nord"
+    item "Dracula"
+    item "Catppuccin"
+  select 3x1
+    item "One"
+    item "Two"
+  select 3x1 value:"Auto"

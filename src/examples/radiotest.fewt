@@ -1,0 +1,9 @@
+grid 12x4 theme:nord
+panel 12x4
+  radio 4x2 value:"Two"
+    item "One"
+    item "Two"
+    item "Three"
+  radio 3x2
+    item "Alpha"
+    item "Beta"

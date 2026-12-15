@@ -1,0 +1,8 @@
+grid 8x6 theme:nord
+panel 8x3
+  stat 4x1 "RAM" value:"6.2 GB" delta:"-4%"
+  stat 4x1 "CPU" value:"31%"
+  infobar 4x1 "Disk" value:180 max:512 unit:"GB"
+  infobar 4x1 "Swap" value:12 max:64 unit:"GB"
+panel 8x3
+  circle 8x3 "Load" value:72
