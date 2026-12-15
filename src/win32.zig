@@ -94,6 +94,43 @@ extern "user32" fn ReleaseCapture() i32;
 extern "user32" fn SetWindowTextW(h: HWND, s: [*:0]const u16) i32;
 extern "user32" fn SendMessageW(h: HWND, m: u32, wp: usize, lp: isize) isize;
 extern "kernel32" fn GetEnvironmentVariableW(name: [*:0]const u16, buf: [*]u16, n: u32) u32;
+extern "kernel32" fn GetCommandLineW() [*:0]const u16;
+extern "shell32" fn CommandLineToArgvW(cmd: [*:0]const u16, argc: *i32) [*]const [*:0]const u16;
+extern "kernel32" fn CreateFileW(name: [*:0]const u16, access: u32, share: u32, sec: ?*anyopaque, disp: u32, flags: u32, tmpl: ?*anyopaque) ?*anyopaque;
+extern "kernel32" fn ReadFile(h: *anyopaque, buf: [*]u8, n: u32, got: *u32, ov: ?*anyopaque) i32;
+extern "kernel32" fn WriteFile(h: *anyopaque, buf: [*]const u8, n: u32, put: *u32, ov: ?*anyopaque) i32;
+extern "kernel32" fn GetFileSize(h: *anyopaque, hi: ?*u32) u32;
+extern "kernel32" fn CloseHandle(h: *anyopaque) i32;
+
+/// set when started as a tool: argv[1] = document path, argv[2] = result path
+var result_path_w: ?[*:0]const u16 = null;
+
+fn validHandle(h: ?*anyopaque) ?*anyopaque {
+    const v = h orelse return null;
+    if (@intFromPtr(v) == std.math.maxInt(usize)) return null;
+    return v;
+}
+
+fn readDocFile(a: std.mem.Allocator, path: [*:0]const u16) ![]u8 {
+    const h = validHandle(CreateFileW(path, 0x80000000, 1, null, 3, 0x80, null)) orelse return error.Open;
+    defer _ = CloseHandle(h);
+    const sz = GetFileSize(h, null);
+    if (sz == 0 or sz > (1 << 20)) return error.Size;
+    const buf = try a.alloc(u8, sz);
+    var got: u32 = 0;
+    if (ReadFile(h, buf.ptr, sz, &got, null) == 0) return error.Read;
+    return buf[0..got];
+}
+
+/// One line: what the click returned, or "closed" when the window went away.
+/// The host tool waits on this file.
+fn writeResult(s: []const u8) void {
+    const p = result_path_w orelse return;
+    const h = validHandle(CreateFileW(p, 0x40000000, 0, null, 2, 0x80, null)) orelse return;
+    defer _ = CloseHandle(h);
+    var put: u32 = 0;
+    _ = WriteFile(h, s.ptr, @intCast(s.len), &put, null);
+}
 extern "gdi32" fn CreateSolidBrush(c: COLORREF) HGDIOBJ;
 extern "gdi32" fn CreatePen(style: i32, w: i32, c: COLORREF) HGDIOBJ;
 extern "gdi32" fn CreateFontW(h: i32, w: i32, esc: i32, orient: i32, weight: i32, italic: u32, under: u32, strike: u32, charset: u32, outprec: u32, clipprec: u32, quality: u32, pitch: u32, face: [*:0]const u16) HGDIOBJ;
@@ -265,6 +302,13 @@ fn setSliderFromX(n: *ast.Node, mx: i32, wd: i32) void {
 
 fn fireAction(hwnd: HWND, n: *ast.Node) void {
     const act = n.prop("action") orelse n.text;
+    if (result_path_w != null) {
+        var buf: [600]u8 = undefined;
+        const t = std.fmt.bufPrint(&buf, "action:{s}", .{act}) catch "action:";
+        writeResult(t);
+        _ = DestroyWindow(hwnd);
+        return;
+    }
     var buf: [120]u8 = undefined;
     const t = std.fmt.bufPrint(&buf, "FewTiles — {s}", .{act}) catch return;
     var wb: [140]u16 = undefined;
@@ -705,6 +749,7 @@ fn draw(hwnd: HWND, dc: HDC) void {
 }
 
 const WM_DESTROY: u32 = 0x0002;
+const WM_CLOSE: u32 = 0x0010;
 const WM_SIZE: u32 = 0x0005;
 const WM_PAINT: u32 = 0x000F;
 const WM_ERASEBKGND: u32 = 0x0014;
@@ -840,10 +885,16 @@ fn wndproc(hwnd: HWND, msg: u32, wp: usize, lp: isize) callconv(.c) isize {
                     focused_node = null;
                     _ = InvalidateRect(hwnd, null, 0);
                 } else {
+                    writeResult("closed");
                     _ = DestroyWindow(hwnd);
                 }
                 return 0;
             }
+        },
+        WM_CLOSE => {
+            writeResult("closed");
+            _ = DestroyWindow(hwnd);
+            return 0;
         },
         WM_DESTROY => {
             PostQuitMessage(0);
@@ -863,7 +914,16 @@ pub fn main() !void {
     defer arena.deinit();
     const a = arena.allocator();
 
-    var doc = try parse.parse(a, doc_src);
+    var src: []const u8 = doc_src;
+    var argc: i32 = 0;
+    const argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (argc >= 2 and argv[1][0] != 0) {
+        src = readDocFile(a, argv[1]) catch src;
+    }
+    if (argc >= 3 and argv[2][0] != 0) {
+        result_path_w = argv[2];
+    }
+    var doc = try parse.parse(a, src);
     doc.diags = try lint.lint(a, &doc);
     app.doc = doc;
 
@@ -922,6 +982,19 @@ pub fn main() !void {
             const lp: isize = @intCast((cy << 16) | (cx & 0xFFFF));
             _ = SendMessageW(hwnd, WM_LBUTTONDOWN, 1, lp);
             for ("hi") |ch| _ = SendMessageW(hwnd, WM_CHAR, ch, 0);
+            break;
+        }
+    }
+
+    // FEWTILES_AUTOCLICK=1 presses the first button through the real message path
+    if (GetEnvironmentVariableW(wz("FEWTILES_AUTOCLICK", &nb), &envb, envb.len) > 0 and envb[0] == '1') {
+        for (hits[0..n_hits]) |h| {
+            if (h.node.kind != .button) continue;
+            const cx: i32 = h.x + @divTrunc(h.wd, 2);
+            const cy: i32 = h.y + @divTrunc(h.hh, 2);
+            const lp: isize = @intCast((cy << 16) | (cx & 0xFFFF));
+            _ = SendMessageW(hwnd, WM_LBUTTONDOWN, 1, lp);
+            _ = SendMessageW(hwnd, WM_LBUTTONUP, 0, lp);
             break;
         }
     }

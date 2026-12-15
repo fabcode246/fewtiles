@@ -28,21 +28,19 @@ const OPTS = {
 };
 
 function tokenize(line) {
+  // quotes may start anywhere in a token: src:"duck.jpg", placeholder:"Type here"
   const out = [];
   let i = 0;
   while (i < line.length) {
     while (i < line.length && /\s/.test(line[i])) i++;
     if (i >= line.length) break;
     let tok = '';
-    if (line[i] === '"') {
-      i++;
-      while (i < line.length && line[i] !== '"') {
-        if (line[i] === '\\' && i + 1 < line.length) i++;
-        tok += line[i++];
-      }
-      i++;
-    } else {
-      while (i < line.length && !/\s/.test(line[i])) tok += line[i++];
+    let q = false;
+    while (i < line.length && (q || !/\s/.test(line[i]))) {
+      const c = line[i];
+      if (c === '"') { q = !q; i++; continue; }
+      if (c === '\\' && q && i + 1 < line.length) { tok += line[i + 1]; i += 2; continue; }
+      tok += c; i++;
     }
     out.push(tok);
   }

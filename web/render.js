@@ -24,7 +24,7 @@ function css() {
     .ft-input{width:100%;height:100%;box-sizing:border-box;font:inherit;color:${PAL.text};background:${PAL.alt};border:1px solid ${PAL.border};outline:none}
     .ft-input:focus{border-color:${PAL.accent}}
     .ft-input::placeholder{color:${PAL.muted}}
-    .ft-sel{width:100%;height:100%;box-sizing:border-box;font:inherit;color:${PAL.text};background:${PAL.alt};border:1px solid ${PAL.border};outline:none;appearance:none;-webkit-appearance:none;padding:0 12px}
+    .ft-sel{width:100%;height:100%;box-sizing:border-box;font:inherit;color:${PAL.text};background:${PAL.alt};border:1px solid ${PAL.border};outline:none;padding:0 10px}
     .ft-range{width:100%;accent-color:${PAL.accent};background:transparent;cursor:pointer}
     input[type=checkbox],input[type=radio]{accent-color:${PAL.accent};cursor:pointer}
     .ft-chk{width:100%;height:100%;display:flex;align-items:center;justify-content:center}

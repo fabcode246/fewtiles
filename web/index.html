@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FewTiles</title>
+<style>
+  html,body{margin:0;height:100%;background:#2e2b2b;overflow:hidden}
+  #root{position:absolute;inset:0}
+  #toast{position:fixed;left:14px;bottom:14px;padding:8px 12px;border-radius:6px;background:#43434a;color:#ececf0;
+         font:13px ui-sans-serif,system-ui,sans-serif;opacity:0;transition:opacity .15s;pointer-events:none;z-index:20}
+  #toast.on{opacity:1}
+  #editBtn{position:fixed;right:14px;bottom:14px;padding:7px 12px;border-radius:6px;border:1px solid #4a4a50;background:#30343b;
+           color:#a0a8b0;font:12px ui-sans-serif,system-ui,sans-serif;cursor:pointer;z-index:20}
+  #editor{position:fixed;inset:0;background:rgba(20,20,22,.92);z-index:30;display:none;flex-direction:column;padding:18px;box-sizing:border-box}
+  #editor.on{display:flex}
+  #doc{flex:1;background:#30343b;color:#ececf0;border:1px solid #4a4a50;border-radius:8px;padding:12px;
+       font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;resize:none;outline:none}
+  #bar{display:flex;gap:8px;justify-content:flex-end;padding-top:10px}
+  #bar button{font:13px ui-sans-serif,system-ui,sans-serif;padding:7px 14px;border-radius:6px;border:0;background:#88a0d8;color:#2e2b2b;cursor:pointer}
+  #bar button.ghost{background:transparent;border:1px solid #4a4a50;color:#a0a8b0}
+  #err{color:#bf767a;font:12px ui-monospace,monospace;padding-top:8px;white-space:pre-wrap}
+  #askbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;
+          width:min(680px,calc(100vw - 120px));z-index:25;background:#26282d;border:1px solid #4a4a50;
+          border-radius:10px;padding:6px;box-sizing:border-box}
+  #ask{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#ececf0;font:14px ui-sans-serif,system-ui,sans-serif;padding:6px 8px}
+  #ask::placeholder{color:#6b7078}
+  #go{font:13px ui-sans-serif,system-ui,sans-serif;padding:8px 16px;border-radius:7px;border:0;background:#88a0d8;color:#26282d;font-weight:600;cursor:pointer}
+  #go:disabled{opacity:.45;cursor:default}
+  #status{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);color:#a0a8b0;font:12px ui-monospace,monospace;z-index:25}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast"></div>
+<div id="askbar">
+  <input id="ask" placeholder="Describe a panel or ask for a change…" autocomplete="off">
+  <button id="go">Render</button>
+</div>
+<div id="status"></div>
+<button id="editBtn">doc</button>
+<div id="editor">
+  <textarea id="doc" spellcheck="false"></textarea>
+  <div id="bar"><span id="err" style="margin-right:auto"></span><button id="closeBtn" class="ghost">Close</button><button id="applyBtn">Render</button></div>
+</div>
+<script type="module">
+import { parseDoc } from './fewtiles.js';
+import { render } from './render.js';
+
+const DEFAULT_DOC = `grid 12x8 theme:nord
+panel 4x8
+  radio 4x4 value:"Two"
+    item "One"
+    item "Two"
+    item "Three"
+  list 4x4 type:checkbox
+    item "Task one" checked:true
+    item "Task two" meta:"today"
+panel 8x4
+  label 8x1 "FewTiles web" size:heading
+  input 5x1 placeholder:"Type here"
+  button 3x1 variant:primary "Go" action:"go pressed"
+  progress 4x1 value:0.62
+  slider 4x1 value:40
+panel 8x4
+  image 4x4 src:"duck.jpg"
+  toggle 2x1 value:true
+  checkbox 1x1 checked:true
+  divider 1x1
+  select 3x2 value:"Two"
+    item "One"
+    item "Two"
+  textarea 3x1 placeholder:"notes"
+  progress 1x1 value:0.6`;
+
+const root = document.getElementById('root');
+const toast = document.getElementById('toast');
+const docEl = document.getElementById('doc');
+const editor = document.getElementById('editor');
+const errEl = document.getElementById('err');
+
+const askEl = document.getElementById('ask');
+const goBtn = document.getElementById('go');
+const statusEl = document.getElementById('status');
+const askBar = document.getElementById('askbar');
+let conv = [];
+let busy = false;
+let toastTimer = 0;
+
+// GitHub Pages is static: server.py (and so /api/generate) is absent there.
+// The local host answers 400 "no messages" to an empty prompt, which costs no
+// model call; any other status means there is no backend to talk to.
+let haveBackend = false;
+const NO_BACKEND = 'LLM generation needs the local host — run web/server.py';
+
+async function probe() {
+  try {
+    const r = await fetch('/api/generate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [] }),
+    });
+    haveBackend = r.status === 400;
+  } catch {
+    haveBackend = false;
+  }
+  if (!haveBackend) {
+    askBar.style.display = 'none';
+    statusEl.textContent = NO_BACKEND;
+  }
+}
+
+async function ask(text) {
+  if (busy || !text) return;
+  if (!haveBackend) { statusEl.textContent = NO_BACKEND; return; }
+  busy = true;
+  goBtn.disabled = true;
+  statusEl.textContent = 'thinking…';
+  conv.push({ role: 'user', content: text });
+  try {
+    const r = await fetch('/api/generate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: conv }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    conv.push({ role: 'assistant', content: '```fewt\n' + j.doc + '\n```' });
+    docEl.value = j.doc;
+    cur = parseDoc(j.doc);
+    paint();
+    statusEl.textContent = '';
+  } catch (e) {
+    conv.pop();
+    statusEl.textContent = 'error: ' + e.message;
+  } finally {
+    busy = false;
+    goBtn.disabled = false;
+  }
+}
+
+function emit(msg) {
+  // the action message goes back to the LLM as the next user turn
+  console.log('[ft] action:', msg);
+  toast.textContent = msg;
+  toast.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('on'), 1200);
+  ask('UI event: ' + msg);
+}
+
+goBtn.onclick = () => { const t = askEl.value.trim(); if (t) { askEl.value = ''; ask(t); } };
+askEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); goBtn.onclick(); } });
+
+docEl.value = DEFAULT_DOC;
+let cur = parseDoc(DEFAULT_DOC);
+
+function paint() {
+  render(root, cur, window.innerWidth, window.innerHeight, emit);
+  errEl.textContent = cur.errors.join('\n');
+}
+
+function apply() {
+  cur = parseDoc(docEl.value);
+  paint();
+  if (cur.valid) editor.classList.remove('on');
+}
+
+document.getElementById('editBtn').onclick = () => editor.classList.add('on');
+document.getElementById('closeBtn').onclick = () => editor.classList.remove('on');
+document.getElementById('applyBtn').onclick = apply;
+docEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); apply(); } });
+window.addEventListener('resize', paint);
+paint();
+probe();
+</script>
+</body>
+</html>
